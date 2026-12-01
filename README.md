@@ -81,6 +81,15 @@ O serviço `seed-admin` espera o serviço `user` criar a tabela `usuario` e inse
 - Para trocar o usuário ou a senha **antes da primeira execução**, defina `SEED_ADMIN_USERNAME` e `SEED_ADMIN_PASSWORD` (veja "Configuração").
 - Para não criar usuário nenhum, use `SEED_ADMIN_ENABLED=false`.
 
+## Teste automático de ponta a ponta
+
+Com o stack no ar, este script faz login pelo gateway e exercita as regras principais: segurança, categorias, produtos, clientes e estabelecimentos com troca de plano e histórico. Ele cria dados com sufixo único, não mexe nos que já existem e mostra uma tabela com esperado x obtido:
+
+```powershell
+.\scripts\smoke-test.ps1
+```n
+Termina com código 1 se algum teste falhar. Use `-Username` e `-Password` se você trocou o usuário inicial.
+
 ## Comandos do dia a dia
 
 ```powershell
