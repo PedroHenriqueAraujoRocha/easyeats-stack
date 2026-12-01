@@ -1,0 +1,2 @@
+# Valores locais (senhas e segredos). Use .env.example como modelo.
+.env

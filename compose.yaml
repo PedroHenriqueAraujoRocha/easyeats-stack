@@ -1,0 +1,191 @@
+# =============================================================================
+# Easy Eats: sobe o sistema inteiro com UM comando.
+#
+#     docker compose up --build
+#
+# Depois acesse http://localhost:4200 e entre com admin / admin123.
+#
+# O que sobe:
+#   db          PostgreSQL com os 3 bancos (user, product, client)
+#   user        serviço de usuários e login (JWT)          :8081  (interno)
+#   product     serviço de categorias e produtos/planos    :8082  (interno)
+#   client      serviço de clientes                        :8084  (interno)
+#   gateway     serviço "base": porta de entrada da API    :8080  (publicado)
+#   panel       painel Super Admin (Angular + nginx)       :4200  (publicado)
+#   seed-admin  tarefa única que cria o usuário de login e termina
+#
+# Só o painel (4200) e o gateway (8080) ficam acessíveis fora do Docker. Os
+# serviços user, product, client e o banco só conversam pela rede interna, então
+# todo acesso à API passa pela validação do token no gateway.
+#
+# Este compose espera os repositórios lado a lado (rode ./setup.ps1 para clonar):
+#   api-products/
+#     easyeats-stack/   <- você está aqui
+#     user/user/   api-product/product-main/   client/   base/base/   superadmin-frontend/
+# =============================================================================
+
+name: easyeats
+
+# Receita (Dockerfile) comum aos 4 serviços Java. user e client não têm Dockerfile
+# nos repositórios, então a receita fica aqui, num lugar só, e vale para todos.
+# Dois estágios: o primeiro compila com Maven e JDK; o segundo só carrega o JRE e o .jar.
+# Atenção: cada "$" dentro do bloco precisa ser escrito "$$", senão o compose
+# tenta interpretá-lo como variável.
+x-java-dockerfile: &java-dockerfile |
+  FROM eclipse-temurin:25-jdk AS build
+  WORKDIR /app
+  COPY .mvn/ .mvn/
+  COPY mvnw pom.xml ./
+  # Remove quebras de linha do Windows (\r) do mvnw, que quebrariam o script no Linux.
+  RUN sed -i 's/\r$$//' mvnw && chmod +x mvnw
+  COPY src/ src/
+  # O cache do Maven (~/.m2) é reaproveitado entre builds, então só o primeiro é lento.
+  RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests clean package
+
+  FROM eclipse-temurin:25-jre
+  WORKDIR /app
+  RUN useradd --system --no-create-home appuser
+  COPY --from=build /app/target/*.jar app.jar
+  USER appuser
+  ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# Credenciais do PostgreSQL, usadas por todos os serviços que acessam o banco.
+x-db-credentials: &db-credentials
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+
+services:
+  # ---------------------------------------------------------------- banco
+  db:
+    image: postgres:17-alpine
+    environment:
+      <<: *db-credentials
+    volumes:
+      # Guarda os dados entre reinícios. Para zerar tudo: docker compose down -v
+      - easyeats-db-data:/var/lib/postgresql/data
+      # Roda só na primeira vez (banco vazio) e cria os 3 bancos.
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # ------------------------------------------------------------- serviços
+  user:
+    build:
+      context: ${USER_DIR:-../user/user}
+      dockerfile_inline: *java-dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://db:5432/user-easy-eats
+      DB_USERNAME: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      # Segredo que ASSINA os tokens. Precisa ser igual ao do gateway (mais abaixo).
+      JWT_SECRET: ${JWT_SECRET:-U+yveIB10NHfNWq8XwIPI9/8Q7iW+RzPNPb3zgAkKgk=}
+
+  product:
+    build:
+      context: ${PRODUCT_DIR:-../api-product/product-main}
+      dockerfile_inline: *java-dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/product_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+
+  client:
+    build:
+      context: ${CLIENT_DIR:-../client}
+      dockerfile_inline: *java-dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8084
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/client_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      # O client traz o suporte a "docker compose" do Spring Boot, que não faz sentido aqui dentro.
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+
+  # ------------------------------------------------------------- gateway
+  gateway:
+    build:
+      context: ${BASE_DIR:-../base/base}
+      dockerfile_inline: *java-dockerfile
+    depends_on:
+      - user
+      - product
+      - client
+    restart: on-failure
+    environment:
+      SERVER_PORT: 8080
+      # Nomes dos serviços na rede interna do compose.
+      USER_SERVICE_URL: http://user:8081
+      PRODUCT_SERVICE_URL: http://product:8082
+      CLIENT_SERVICE_URL: http://client:8084
+      # Segredo que CONFERE os tokens. Precisa ser igual ao do serviço user.
+      JWT_SECRET: ${JWT_SECRET:-U+yveIB10NHfNWq8XwIPI9/8Q7iW+RzPNPb3zgAkKgk=}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+
+  # --------------------------------------------------------------- painel
+  panel:
+    build:
+      context: ${PANEL_DIR:-../superadmin-frontend}
+    depends_on:
+      - gateway
+    restart: on-failure
+    environment:
+      # O nginx do painel encaminha /api/** para o gateway.
+      GATEWAY_URL: http://gateway:8080
+      # DNS interno do Docker, usado pelo nginx para achar o "gateway".
+      NGINX_RESOLVER: 127.0.0.11
+    ports:
+      - "${PANEL_PORT:-4200}:80"
+
+  # ------------------------------------------------- usuário de login inicial
+  # Tarefa única: espera o serviço user criar a tabela "usuario", insere o usuário
+  # administrador (se ainda não existir) e termina. Veja docker/seed-admin.sql.
+  seed-admin:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+      user:
+        condition: service_started
+    restart: "no"
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-root}
+      PGDATABASE: user-easy-eats
+      SEED_ADMIN_ENABLED: ${SEED_ADMIN_ENABLED:-true}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin123}
+    volumes:
+      - ./docker/seed-admin.sql:/seed-admin.sql:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ "$$SEED_ADMIN_ENABLED" != "true" ]; then
+          echo "SEED_ADMIN_ENABLED diferente de true: nenhum usuario sera criado."
+          exit 0
+        fi
+        echo "Aguardando o servico user criar a tabela usuario..."
+        until psql -tAc "select 1 from usuario limit 1" >/dev/null 2>&1; do sleep 2; done
+        psql -v ON_ERROR_STOP=1 -v u="$$SEED_ADMIN_USERNAME" -v p="$$SEED_ADMIN_PASSWORD" -q -f /seed-admin.sql
+        echo "Usuario '$$SEED_ADMIN_USERNAME' pronto para login."
+
+volumes:
+  easyeats-db-data:
