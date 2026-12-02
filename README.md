@@ -15,6 +15,8 @@ Quando terminar de subir, acesse **http://localhost:4200** e entre com:
 A primeira execução baixa as imagens e compila os serviços Java, então leva alguns minutos (cerca de 5 a 10, dependendo da internet). As seguintes são bem mais rápidas, porque o cache do Maven é reaproveitado.
 
 > **Vai apresentar em outra máquina?** Veja o [guia da apresentação](docs/GUIA-APRESENTACAO.md): instalação, ensaio, roteiro da demonstração e plano B sem internet.
+
+> **Slides da apresentação:** [PowerPoint](docs/Easy-Eats-Microsservicos.pptx) · [PDF](docs/Easy-Eats-Microsservicos.pdf)
 ## Passo a passo (primeira vez)
 
 1. Instale o **Docker Desktop** e deixe-o aberto (ícone da baleia ativo).

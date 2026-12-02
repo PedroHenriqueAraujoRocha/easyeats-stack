@@ -131,7 +131,7 @@ Abra http://localhost:4200, entre com **`admin`** / **`admin123`** e passe pelo 
 
 ### 1.9 Guardar o Plano B
 
-Gere o arquivo de imagens (seção 3). Leve também o PDF dos slides e, se puder, um vídeo curto da demonstração (no Windows: `Win + G` abre a barra de jogos, que grava a tela).
+Gere o arquivo de imagens (seção 3). Os slides estão em [`Easy-Eats-Microsservicos.pptx`](Easy-Eats-Microsservicos.pptx) (com notas do apresentador em cada slide) e em [`Easy-Eats-Microsservicos.pdf`](Easy-Eats-Microsservicos.pdf); leve os dois no pendrive. Leve também, se puder, um vídeo curto da demonstração (no Windows: `Win + G` abre a barra de jogos, que grava a tela).
 
 ---
 
