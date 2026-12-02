@@ -161,5 +161,5 @@ O painel usa o Dockerfile do próprio repositório (Node faz o build do Angular 
 ## Limitações
 
 - Os serviços Java compilam dentro do Docker com a versão de Java do `pom.xml` (25). Não é preciso ter Java instalado no computador.
-- O gateway só existe na branch `feat/api-gateway` até o pull request ser aceito em `joao-vitor1007/base`. O `setup.ps1` já baixa essa branch.
+- O `setup.ps1` baixa cada repositório da fonte oficial (branch `main`, e `master` no `api-product`). Se uma dessas pastas já existir, ele a mantém e avisa quando ela veio de outra origem.
 - Este compose é pensado para desenvolvimento e demonstração. Para produção, troque `JWT_SECRET`, as senhas do banco e as do usuário inicial.
