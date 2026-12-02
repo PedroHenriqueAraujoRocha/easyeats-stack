@@ -14,7 +14,7 @@ Quando terminar de subir, acesse **http://localhost:4200** e entre com:
 
 A primeira execução baixa as imagens e compila os serviços Java, então leva alguns minutos (cerca de 5 a 10, dependendo da internet). As seguintes são bem mais rápidas, porque o cache do Maven é reaproveitado.
 
-> **Vai apresentar em outra mÃ¡quina?** Veja o [guia da apresentaÃ§Ã£o](docs/GUIA-APRESENTACAO.md): instalaÃ§Ã£o, ensaio, roteiro da demonstraÃ§Ã£o e plano B sem internet.
+> **Vai apresentar em outra máquina?** Veja o [guia da apresentação](docs/GUIA-APRESENTACAO.md): instalação, ensaio, roteiro da demonstração e plano B sem internet.
 ## Passo a passo (primeira vez)
 
 1. Instale o **Docker Desktop** e deixe-o aberto (ícone da baleia ativo).
@@ -81,6 +81,17 @@ O serviço `seed-admin` espera o serviço `user` criar a tabela `usuario` e inse
 - Rodar várias vezes é seguro: se o usuário já existe, nada é inserido nem alterado.
 - Para trocar o usuário ou a senha **antes da primeira execução**, defina `SEED_ADMIN_USERNAME` e `SEED_ADMIN_PASSWORD` (veja "Configuração").
 - Para não criar usuário nenhum, use `SEED_ADMIN_ENABLED=false`.
+
+## Scripts
+
+| Script | Para que serve |
+|---|---|
+| `setup.ps1` | Clona, ao lado desta pasta, os 5 repositórios que o compose precisa |
+| `scripts/smoke-test.ps1` | Teste de ponta a ponta do sistema no ar (41 verificações) |
+| `scripts/seed-demo-data.ps1` | Cadastra categorias, produtos, clientes e estabelecimentos de demonstração |
+| `scripts/export-images.ps1` | Salva as imagens Docker num `.tar` para rodar sem internet |
+
+Se o PowerShell recusar rodar os scripts, use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` na mesma janela.
 
 ## Teste automático de ponta a ponta
 
