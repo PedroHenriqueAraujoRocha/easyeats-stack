@@ -189,7 +189,7 @@ cd C:\easyeats\easyeats-stack
 .\scripts\export-images.ps1
 ```
 
-Isso gera o arquivo `easyeats-images.tar` (alguns GB) na pasta do stack, com **todas** as imagens do sistema. Copie para um pendrive:
+Isso gera o arquivo `easyeats-images.tar` (cerca de 500 MB, em menos de 1 minuto) na pasta do stack, com as 6 imagens do sistema. Copie para um pendrive:
 - o arquivo `easyeats-images.tar`;
 - a pasta `easyeats-stack` inteira (ela é pequena; os outros repositórios **não** são necessários).
 
@@ -203,7 +203,7 @@ docker load -i easyeats-images.tar
 docker compose up -d --no-build
 ```
 
-- `docker load` importa as imagens (leva alguns minutos).
+- `docker load` importa as imagens (leva alguns segundos).
 - `--no-build` diz ao compose para **não** compilar, e sim usar as imagens importadas.
 
 Depois siga a seção 2 a partir do passo 3. Como é um banco novo, rode `.\scripts\seed-demo-data.ps1`.
