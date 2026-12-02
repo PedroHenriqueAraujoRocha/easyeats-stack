@@ -36,8 +36,14 @@ foreach ($repo in $repos) {
         continue
     }
     Write-Host "[clonar]  $($repo.Dir) ($($repo.Branch))"
-    git clone --branch $repo.Branch --single-branch $repo.Url $target
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao clonar $($repo.Url)" }
+    # O git escreve mensagens normais em stderr; com $ErrorActionPreference = 'Stop' isso viraria
+    # erro. Por isso o erro é decidido só pelo código de saída.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    git clone --quiet --branch $repo.Branch --single-branch $repo.Url $target
+    $exitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    if ($exitCode -ne 0) { throw "Falha ao clonar $($repo.Url) (branch $($repo.Branch)). Confira a internet e tente de novo." }
 }
 
 Write-Host ''
