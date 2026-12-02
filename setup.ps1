@@ -15,11 +15,12 @@ $ErrorActionPreference = 'Stop'
 $repos = @(
     @{ Dir = 'user';               Url = 'https://github.com/joao-vitor1007/user.git';                      Branch = 'main' },
     @{ Dir = 'api-product';        Url = 'https://github.com/PedroHenriqueAraujoRocha/api-product.git';     Branch = 'master' },
-    @{ Dir = 'client';             Url = 'https://github.com/EasyEats-Project/client.git';                  Branch = 'main' },
-    # O gateway (serviço base) ainda está num pull request. Enquanto ele não for aceito
-    # em joao-vitor1007/base, o código vem da branch feat/api-gateway do fork.
-    # Depois do merge, troque para: https://github.com/joao-vitor1007/base.git e a branch main.
-    @{ Dir = 'base';               Url = 'https://github.com/PedroHenriqueAraujoRocha/base.git';            Branch = 'feat/api-gateway' },
+    # Estabelecimentos e histórico de planos estão no pull request EasyEats-Project/client#1.
+    # Enquanto ele não for aceito, o código vem do fork. Depois do merge, troque para:
+    #   Url = https://github.com/EasyEats-Project/client.git   Branch = main
+    @{ Dir = 'client';             Url = 'https://github.com/PedroHenriqueAraujoRocha/client.git';          Branch = 'feat/estabelecimentos' },
+    # O gateway (serviço base) já foi aceito no repositório do João.
+    @{ Dir = 'base';               Url = 'https://github.com/joao-vitor1007/base.git';                      Branch = 'main' },
     @{ Dir = 'superadmin-frontend'; Url = 'https://github.com/PedroHenriqueAraujoRocha/superadmin-frontend.git'; Branch = 'main' }
 )
 

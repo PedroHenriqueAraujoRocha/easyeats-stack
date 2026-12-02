@@ -1,2 +1,6 @@
 # Valores locais (senhas e segredos). Use .env.example como modelo.
 .env
+
+# Imagens Docker exportadas para rodar sem internet (arquivo grande)
+easyeats-images.tar
+
